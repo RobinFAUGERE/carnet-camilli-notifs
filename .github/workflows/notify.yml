@@ -1,0 +1,49 @@
+name: Notifications du Carnet
+
+# Toutes les 15 minutes, jour et nuit. Chaque personne règle ses heures de réception dans le Carnet.
+on:
+  schedule:
+    - cron: "*/15 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: notify
+  cancel-in-progress: false
+
+jobs:
+  notify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: package.json
+      - name: Clé du compte de service
+        env:
+          SA: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+        run: |
+          if [ -z "$SA" ]; then echo "::error::Secret FIREBASE_SERVICE_ACCOUNT manquant (Settings > Secrets and variables > Actions)"; exit 1; fi
+          printf '%s' "$SA" > "$RUNNER_TEMP/sa.json"
+      - name: Envoi des notifications
+        env:
+          GOOGLE_APPLICATION_CREDENTIALS: ${{ runner.temp }}/sa.json
+        run: |
+          npm install --no-audit --no-fund --silent
+          node notify.mjs
+      - name: Nettoyage
+        if: always()
+        run: rm -f "$RUNNER_TEMP/sa.json"
+      # GitHub met en pause les tâches programmées d'un dépôt public sans activité depuis 60 jours : petit commit tous les 45 jours.
+      - name: Garder le dépôt actif
+        run: |
+          last=$(git log -1 --format=%ct); now=$(date +%s)
+          if [ $(( (now - last) / 86400 )) -ge 45 ]; then
+            git config user.name "carnet-notifs"; git config user.email "carnet-notifs@users.noreply.github.com"
+            git commit --allow-empty -m "Maintien des envois programmés" && git push
+          fi
