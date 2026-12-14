@@ -96,7 +96,7 @@ for (const d of eventsS.docs) {
 const live = orders.filter((o) => o.statut !== "recup" && o.statut !== "aconf");
 const todays = live.filter((o) => o.date === TODAY).sort((a, b) => (a.heure < b.heure ? -1 : 1));
 const relances = orders.filter((o) => o.statut === "aconf" && (!o.relance || o.relance <= TODAY));
-const coffrets = orders.filter((o) => o.type === "coffret" && (o.statut === "aprep" || o.statut === "aconf") && o.date > TODAY && prevOpen(o.date) <= TODAY);
+const coffrets = orders.filter((o) => o.statut === "aprep" && o.date && o.date > TODAY && prevOpen(o.date) <= TODAY);
 const dueTasks = tasks.filter((t) => !t.fait && t.ech <= TODAY);
 
 for (const u in USERS) {
@@ -110,7 +110,7 @@ for (const u in USERS) {
     if (mine) bits.push(`${mine} tâche${mine > 1 ? "s" : ""} pour toi`);
     if (dueTasks.length - mine > 0) bits.push(`${dueTasks.length - mine} pour l'équipe`);
     if (relances.length) bits.push(`${relances.length} client${relances.length > 1 ? "s" : ""} à relancer`);
-    if (coffrets.length) bits.push(`${coffrets.length} coffret${coffrets.length > 1 ? "s" : ""} à préparer`);
+    if (coffrets.length) bits.push(`${coffrets.length} commande${coffrets.length > 1 ? "s" : ""} à préparer pour le prochain retrait`);
     if (k.fro || k.cha) bits.push(`raclette : ${fkg(k.fro)} fromage, ${fkg(k.cha)} charcuterie`);
     await send(u, `Bonjour ${USERS[u]} ☀️`, bits.join(" · "), `matin:${u}:${TODAY}`);
   }
