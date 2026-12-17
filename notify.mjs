@@ -94,6 +94,7 @@ for (const d of eventsS.docs) {
 }
 
 const live = orders.filter((o) => o.statut !== "recup" && o.statut !== "aconf");
+const lates = live.filter((o) => o.date && o.date < TODAY);
 const todays = live.filter((o) => o.date === TODAY).sort((a, b) => (a.heure < b.heure ? -1 : 1));
 const relances = orders.filter((o) => o.statut === "aconf" && (!o.relance || o.relance <= TODAY));
 const coffrets = orders.filter((o) => o.statut === "aprep" && o.date && o.date > TODAY && prevOpen(o.date) <= TODAY);
@@ -103,10 +104,11 @@ for (const u in USERS) {
   const p = prefs[u];
   // 2. Résumé du matin
   if (p.matin && mins(NOW) >= mins(p.hMatin) && mins(NOW) < mins(p.hMatin) + 180) {
-    const k = todays.reduce((a, o) => { const x = kgOf(o); a.fro += x.fro; a.cha += x.cha; return a; }, { fro: 0, cha: 0 });
+    const k = todays.concat(lates).reduce((a, o) => { const x = kgOf(o); a.fro += x.fro; a.cha += x.cha; return a; }, { fro: 0, cha: 0 });
     const mine = dueTasks.filter((t) => t.qui === u).length;
     const bits = [];
     bits.push(todays.length ? `${todays.length} retrait${todays.length > 1 ? "s" : ""} (${todays.slice(0, 3).map((o) => hh(o.heure) + " " + o.client).join(", ")}${todays.length > 3 ? "…" : ""})` : "Aucun retrait");
+    if (lates.length) bits.unshift(`⚠️ ${lates.length} commande${lates.length > 1 ? "s" : ""} non récupérée${lates.length > 1 ? "s" : ""} (${lates.slice(0, 3).map((o) => o.client).join(", ")}${lates.length > 3 ? "…" : ""})`);
     if (mine) bits.push(`${mine} tâche${mine > 1 ? "s" : ""} pour toi`);
     if (dueTasks.length - mine > 0) bits.push(`${dueTasks.length - mine} pour l'équipe`);
     if (relances.length) bits.push(`${relances.length} client${relances.length > 1 ? "s" : ""} à relancer`);
